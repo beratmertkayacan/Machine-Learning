@@ -1,0 +1,18 @@
+# Ders slaytlari repoya girmez, sadece hafta klasorleri (.gitkeep) kalir
+lectures/*/*
+!lectures/*/.gitkeep
+
+# Buyuk veri dosyalari (GitHub 100 MB siniri)
+labs/**/data/train.csv
+
+# Notebook ve Python ciktilari
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+labs/**/prediction.csv
+
+# Ortam ve sistem dosyalari
+.venv/
+venv/
+.env
+.DS_Store

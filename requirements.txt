@@ -1,0 +1,8 @@
+numpy
+pandas
+scikit-learn
+matplotlib
+jupyter
+# Hafta 6 PCA notebook'u MNIST icin keras.datasets kullanir
+tensorflow
+keras
