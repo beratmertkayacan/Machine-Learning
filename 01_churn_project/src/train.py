@@ -10,10 +10,10 @@ from src.features import build_preprocessor
 MODEL_PATH = Path(__file__).parent.parent / "models" / "model.joblib"
 
 
-def build_model(X):
+def build_model(X, classifier=None):
     return Pipeline([
         ("preprocess", build_preprocessor(X)),
-        ("classifier", LogisticRegression(max_iter=1000)),
+        ("classifier", LogisticRegression(max_iter=1000) if classifier is None else classifier),
     ])
 
 
