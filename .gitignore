@@ -16,3 +16,6 @@ labs/**/prediction.csv
 venv/
 .env
 .DS_Store
+
+# Eğitilmiş modeller kod değil üründür, train.py ile yeniden üretilir
+01_churn_project/models/

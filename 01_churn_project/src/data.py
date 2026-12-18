@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pandas as pd
+from sklearn.model_selection import train_test_split
 
 DATA_PATH = Path(__file__).parent.parent / "data" / "telco_churn.csv"
 TARGET = "Churn"
@@ -24,6 +25,11 @@ def load_data(path=DATA_PATH):
     X = df.drop(columns=TARGET)
     y = (df[TARGET] == "Yes").astype(int)
     return X, y
+
+
+def split(X, y):
+    # Eğitim ve değerlendirme aynı bölmeyi kullanmalı, o yüzden random_state sabit
+    return train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
 
 
 if __name__ == "__main__":
