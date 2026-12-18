@@ -19,3 +19,6 @@ venv/
 
 # Eğitilmiş modeller kod değil üründür, train.py ile yeniden üretilir
 01_churn_project/models/
+
+# Proje 2: indirilen ham veri dosyaları büyüktür, tekrar indirilebilir
+02_taxi_trip_demand_project/data/
