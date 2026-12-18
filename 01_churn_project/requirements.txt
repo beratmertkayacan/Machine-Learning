@@ -1,8 +1,4 @@
-pandas
-scikit-learn
-matplotlib
-jupyter
-pytest
-fastapi
-uvicorn
-httpx
+pandas==3.1.2
+scikit-learn==1.9.1
+fastapi==0.168.3
+uvicorn==0.58.0
