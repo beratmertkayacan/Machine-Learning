@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
 from src.data import clean
-from src.evaluate import customer_value, expected_value_rule
+from src.business import customer_value, expected_value_rule
 from src.train import MODEL_PATH
 
 YesNo = Literal["Yes", "No"]

@@ -1,6 +1,6 @@
 import numpy as np
 
-from src.evaluate import expected_value_rule, profit
+from src.business import expected_value_rule, profit
 
 
 def test_profit_hand_calculated():
