@@ -17,7 +17,7 @@ def build_model(X, classifier=None):
     ])
 
 
-if __name__ == "__main__":
+def train():
     X, y = load_data()
     X_train, X_test, y_train, y_test = split(X, y)
 
@@ -27,3 +27,7 @@ if __name__ == "__main__":
     MODEL_PATH.parent.mkdir(exist_ok=True)
     joblib.dump(model, MODEL_PATH)
     print("Model kaydedildi:", MODEL_PATH.name, f"({MODEL_PATH.stat().st_size / 1024:.0f} KB)")
+
+
+if __name__ == "__main__":
+    train()
