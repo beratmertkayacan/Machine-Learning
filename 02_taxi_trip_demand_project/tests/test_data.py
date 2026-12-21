@@ -2,7 +2,7 @@ import pandas as pd
 import psycopg
 import pytest
 
-from src.data import FEATURES, TEST_START, VALID_START, load_features, split_by_time
+from src.data import FEATURES, load_features, split_by_time
 from src.db import connect
 
 
@@ -39,7 +39,9 @@ def test_first_two_weeks_are_dropped(splits):
 
 
 def test_validation_is_february_and_test_is_march(splits):
+    # Beklenen tarihler koddaki sabitten değil, testin adından gelir
     _, _, valid, test = splits
-    assert valid["pickup_hour"].min() == pd.Timestamp(VALID_START)
-    assert valid["pickup_hour"].max() == pd.Timestamp(TEST_START) - pd.Timedelta(hours=1)
-    assert test["pickup_hour"].min() == pd.Timestamp(TEST_START)
+    assert valid["pickup_hour"].min() == pd.Timestamp("2024-02-01 00:00")
+    assert valid["pickup_hour"].max() == pd.Timestamp("2024-02-29 23:00")
+    assert test["pickup_hour"].min() == pd.Timestamp("2024-03-01 00:00")
+    assert test["pickup_hour"].max() == pd.Timestamp("2024-03-31 23:00")
