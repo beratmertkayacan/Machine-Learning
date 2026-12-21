@@ -23,3 +23,4 @@ venv/
 # Proje 2: indirilen ham veri dosyaları büyüktür, tekrar indirilebilir
 02_taxi_trip_demand_project/data/
 02_taxi_trip_demand_project/models/
+02_taxi_trip_demand_project/logs/
