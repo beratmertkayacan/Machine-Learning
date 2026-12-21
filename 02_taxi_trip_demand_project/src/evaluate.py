@@ -69,7 +69,7 @@ if __name__ == "__main__":
     print(score_table(predictions, valid, busy_zones).to_string())
 
     # 2) Test: seçilen model doğrulama verisi de eklenerek yeniden eğitilir ve test'e tek kez bakılır
-    model = train(CHOSEN_MODEL)
+    model = train(CHOSEN_MODEL)["mean"]
     test_predictions = baselines(test)
     test_predictions[CHOSEN_MODEL] = pd.Series(predict(model, test, blend=False), index=test.index)
     test_predictions[CHOSEN_MODEL + " + karışım"] = pd.Series(predict(model, test), index=test.index)

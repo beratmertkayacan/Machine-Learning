@@ -49,6 +49,20 @@ MODELS = {
 }
 
 
+def build_lightgbm_p90():
+    # Ortalama yerine %90'lık üst sınırı öğrenir: gerçek talep saatlerin yaklaşık %10'unda bunu aşar
+    return LGBMRegressor(
+        objective="quantile",
+        alpha=0.9,
+        n_estimators=400,
+        learning_rate=0.05,
+        num_leaves=63,
+        min_child_samples=50,
+        random_state=42,
+        verbose=-1,
+    )
+
+
 def baseline(X):
     # Son 2 haftanın aynı saatinin ortalaması
     return (X["trips_lag_168"] + X["trips_lag_336"]) / 2
@@ -64,16 +78,20 @@ def predict(model, X, blend=True):
 
 
 def train(name=CHOSEN_MODEL):
-    # Model seçildikten sonra doğrulama verisi de eğitime katılır, test'e dokunulmaz
+    # Model seçildikten sonra doğrulama verisi de eğitime katılır, test'e dokunulmaz.
+    # Ortalama ve p90 modeli tek dosyada saklanır, sürüm bilgisi tahmin tablosuna yazılır.
     train_part, valid_part, _ = split_by_time(load_features())
     data = pd.concat([train_part, valid_part])
-    model = MODELS[name]()
-    model.fit(data[FEATURES], data[TARGET])
+    bundle = {
+        "mean": MODELS[name]().fit(data[FEATURES], data[TARGET]),
+        "p90": build_lightgbm_p90().fit(data[FEATURES], data[TARGET]),
+        "version": f"{name}-blend-p90-trained-until-{data['pickup_hour'].max():%Y-%m-%d}",
+    }
     MODEL_PATH.parent.mkdir(exist_ok=True)
-    joblib.dump(model, MODEL_PATH)
-    return model
+    joblib.dump(bundle, MODEL_PATH)
+    return bundle
 
 
 if __name__ == "__main__":
-    train()
-    print("Model kaydedildi:", MODEL_PATH)
+    bundle = train()
+    print("Model kaydedildi:", MODEL_PATH, "| sürüm:", bundle["version"])
