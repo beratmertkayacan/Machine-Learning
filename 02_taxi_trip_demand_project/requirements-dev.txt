@@ -1,5 +1,4 @@
 -r requirements.txt
-pandas==3.1.2
 matplotlib
 jupyter
 pytest
