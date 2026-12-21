@@ -2,18 +2,13 @@ import io
 import os
 from pathlib import Path
 
-import psycopg
 import pyarrow as pa
 import pyarrow.csv as pacsv
 import pyarrow.parquet as pq
-from dotenv import load_dotenv
 
-load_dotenv()
+from src.db import connect
+
 DATA_DIR = Path(os.getenv("DATA_DIR", Path(__file__).parent.parent / "data"))
-CONNINFO = (
-    f"host=localhost port={os.getenv('DB_PORT', '5433')} dbname=taxi user=taxi "
-    f"password={os.environ['POSTGRES_PASSWORD']}"
-)
 
 
 def load_zones(conn):
@@ -41,7 +36,7 @@ def load_trips(conn, path):
 
 
 if __name__ == "__main__":
-    with psycopg.connect(CONNINFO) as conn:
+    with connect() as conn:
         load_zones(conn)
         for path in sorted(DATA_DIR.glob("yellow_tripdata_*.parquet")):
             load_trips(conn, path)

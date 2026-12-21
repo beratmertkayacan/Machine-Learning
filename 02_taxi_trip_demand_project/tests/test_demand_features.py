@@ -1,20 +1,14 @@
-import os
-from pathlib import Path
-
 import pandas as pd
 import psycopg
 import pytest
-from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).parent.parent / ".env")
+from src.db import connect
 
 
 @pytest.fixture(scope="module")
 def conn():
     try:
-        connection = psycopg.connect(
-            f"host=localhost port={os.getenv('DB_PORT', '5433')} dbname=taxi user=taxi password={os.environ['POSTGRES_PASSWORD']}"
-        )
+        connection = connect()
     except psycopg.OperationalError:
         pytest.skip("PostgreSQL çalışmıyor (docker compose up -d)")
     yield connection
