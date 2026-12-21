@@ -1,7 +1,9 @@
+import pandas as pd
 import psycopg
 import pytest
 
-from src.data import FEATURES, load_features, split_by_time
+from src.data import FEATURES, TEST_START, VALID_START, load_features, split_by_time
+from src.db import connect
 
 
 @pytest.fixture(scope="module")
@@ -30,4 +32,14 @@ def test_splits_cover_all_rows(splits):
 
 
 def test_first_two_weeks_are_dropped(splits):
-    assert splits[0]["pickup_hour"].min().strftime("%Y-%m-%d") == "2024-01-15"
+    # Özellik tablosundaki ilk saatten tam 14 gün sonrası eğitimin ilk saati olmalı
+    with connect() as conn:
+        first_hour = conn.execute("SELECT min(pickup_hour) FROM analytics.hourly_demand").fetchone()[0]
+    assert splits[0]["pickup_hour"].min() == first_hour + pd.Timedelta(days=14)
+
+
+def test_validation_is_february_and_test_is_march(splits):
+    _, _, valid, test = splits
+    assert valid["pickup_hour"].min() == pd.Timestamp(VALID_START)
+    assert valid["pickup_hour"].max() == pd.Timestamp(TEST_START) - pd.Timedelta(hours=1)
+    assert test["pickup_hour"].min() == pd.Timestamp(TEST_START)

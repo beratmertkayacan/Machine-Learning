@@ -14,8 +14,8 @@ FEATURES = [
 TARGET = "trips"
 
 # Zaman bazlı bölme sınırları (bu tarihin kendisi sonraki parçaya girer)
-# Eğitim: 15 Ocak - 15 Şubat, doğrulama: 16 - 29 Şubat, test: Mart
-VALID_START = "2024-02-16"
+# Eğitim: veri başlangıcından 31 Ocak'a (ilk 14 gün özelliksiz olduğu için atılır), doğrulama: Şubat, test: Mart
+VALID_START = "2024-02-01"
 TEST_START = "2024-03-01"
 
 
