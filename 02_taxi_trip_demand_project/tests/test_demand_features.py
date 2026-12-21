@@ -49,3 +49,17 @@ def test_weekly_average_matches_pandas(conn):
     sql_df = pd.DataFrame(rows, columns=["pickup_hour", "trips", "avg_week_ending_24h_ago"])
     expected = sql_df["trips"].shift(24).rolling(168).mean()
     pd.testing.assert_series_equal(sql_df["avg_week_ending_24h_ago"].astype(float), expected, check_names=False)
+
+
+def flags(conn, hour):
+    return conn.execute(
+        "SELECT is_holiday, holiday_lag_168, holiday_lag_336 FROM analytics.demand_features "
+        "WHERE pickup_zone_id = 132 AND pickup_hour = %s", (hour,)).fetchone()
+
+
+def test_holiday_flags_on_known_days(conn):
+    # Beklentiler elle yazıldı: Thanksgiving 23 Kasım, bir hafta sonrası 30 Kasım, iki hafta sonrası 7 Aralık
+    assert flags(conn, "2023-11-23 18:00") == (True, False, False)
+    assert flags(conn, "2023-11-30 18:00") == (False, True, False)
+    assert flags(conn, "2023-12-07 18:00") == (False, False, True)
+    assert flags(conn, "2024-02-07 18:00") == (False, False, False)   # sıradan bir Çarşamba
