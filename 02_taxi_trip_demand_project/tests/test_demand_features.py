@@ -58,8 +58,9 @@ def flags(conn, hour):
 
 
 def test_holiday_flags_on_known_days(conn):
-    # Beklentiler elle yazıldı: Thanksgiving 23 Kasım, bir hafta sonrası 30 Kasım, iki hafta sonrası 7 Aralık
-    assert flags(conn, "2023-11-23 18:00") == (True, False, False)
-    assert flags(conn, "2023-11-30 18:00") == (False, True, False)
-    assert flags(conn, "2023-12-07 18:00") == (False, False, True)
+    # Beklentiler elle yazıldı. MLK Günü (15 Ocak) seçildi: komşu günler tatil değil,
+    # bu yüzden 1 gün kayan bir hata da yakalanır (ardışık tatillerin yanında yakalanmaz)
+    assert flags(conn, "2024-01-15 18:00") == (True, False, True)    # 14 gün önce 1 Ocak (Yılbaşı)
+    assert flags(conn, "2024-01-22 18:00") == (False, True, False)
+    assert flags(conn, "2024-01-29 18:00") == (False, False, True)
     assert flags(conn, "2024-02-07 18:00") == (False, False, False)   # sıradan bir Çarşamba
