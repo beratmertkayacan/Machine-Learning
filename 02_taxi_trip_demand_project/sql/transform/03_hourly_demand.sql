@@ -2,13 +2,13 @@
 -- Her satır: bir bölgede bir saatte kaç yolculuk başladı.
 -- Hiç yolculuk olmayan bölge-saatler de 0 olarak yazılır. Zaman serisi özellikleri (geçen hafta aynı saat gibi)
 -- için aralıklarda boşluk olmaması gerekir.
--- Çalıştırma: docker exec -i taxi-db psql -U taxi -d taxi < sql/transform/03_hourly_demand.sql
+-- Çalıştırma: ./run_sql.sh sql/transform/03_hourly_demand.sql
 
 DROP TABLE IF EXISTS analytics.hourly_demand;
 
 CREATE TABLE analytics.hourly_demand AS
 WITH hours AS (
-    SELECT generate_series(timestamp '2024-01-01 00:00', timestamp '2024-03-31 23:00', interval '1 hour') AS pickup_hour
+    SELECT generate_series(:'start_date'::timestamp, :'end_date'::timestamp - interval '1 hour', interval '1 hour') AS pickup_hour
 ),
 zones AS (
     SELECT locationid AS pickup_zone_id

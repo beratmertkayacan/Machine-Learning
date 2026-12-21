@@ -1,7 +1,7 @@
 -- raw.yellow_trips -> staging.yellow_trips_clean
 -- Amaç: talep tahmini için "gerçekten gerçekleşmiş" yolculukları ayırmak.
 -- Ham veri değiştirilmez, kurallar sadece bu tabloyu üretir. Tekrar çalıştırılabilir.
--- Çalıştırma: docker exec -i taxi-db psql -U taxi -d taxi < sql/transform/01_clean_trips.sql
+-- Çalıştırma: ./run_sql.sh sql/transform/01_clean_trips.sql   (veri aralığı run_sql.sh içindeki START_DATE ve END_DATE)
 
 DROP TABLE IF EXISTS staging.yellow_trips_clean;
 
@@ -19,8 +19,8 @@ SELECT
     round(extract(epoch FROM tpep_dropoff_datetime - tpep_pickup_datetime) / 60) AS trip_minutes
 FROM raw.yellow_trips
 WHERE
-    -- Kural 1: Veri seti Ocak-Mart 2024, bunun dışındaki tarihler hatalı kayıt (2002, 2008, 2023, Nisan)
-    tpep_pickup_datetime >= '2024-01-01' AND tpep_pickup_datetime < '2024-04-01'
+    -- Kural 1: Yolculuk veri aralığında olmalı, dışındaki tarihler hatalı kayıt (2002, 2008, komşu aylar)
+    tpep_pickup_datetime >= :'start_date' AND tpep_pickup_datetime < :'end_date'
     -- Kural 2: Bitiş başlangıçtan sonra olmalı ve yolculuk 3 saati geçmemeli (p99.9 = 116 dk)
     AND tpep_dropoff_datetime > tpep_pickup_datetime
     AND tpep_dropoff_datetime - tpep_pickup_datetime <= interval '3 hours'

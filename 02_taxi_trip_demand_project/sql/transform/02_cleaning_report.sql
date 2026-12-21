@@ -1,9 +1,9 @@
 -- Her kuralın ham veride kaç satırı ihlal ettiğini gösterir (kurallar birbiriyle kesişebilir)
--- Çalıştırma: docker exec -i taxi-db psql -U taxi -d taxi < sql/transform/02_cleaning_report.sql
+-- Çalıştırma: ./run_sql.sh sql/transform/02_cleaning_report.sql
 
-SELECT 'Kural 1: tarih Ocak-Mart 2024 dışı' AS kural, count(*) AS ihlal_eden_satir
+SELECT 'Kural 1: tarih veri aralığı dışı' AS kural, count(*) AS ihlal_eden_satir
 FROM raw.yellow_trips
-WHERE NOT (tpep_pickup_datetime >= '2024-01-01' AND tpep_pickup_datetime < '2024-04-01')
+WHERE NOT (tpep_pickup_datetime >= :'start_date' AND tpep_pickup_datetime < :'end_date')
 UNION ALL
 SELECT 'Kural 2: süre geçersiz (<=0 veya >3 saat)', count(*)
 FROM raw.yellow_trips

@@ -2,7 +2,7 @@
 -- Her satır: bir bölge ve saat için hedef (trips) ve o saati tahmin ederken bilinen özellikler.
 -- Tahmin her gece 00:00'da bir sonraki gün için yapılır, bu yüzden tüm geçmiş değerler en az 24 saat geridedir.
 -- Seçim gerekçesi: notebooks/02_feature_experiments.ipynb
--- Çalıştırma: docker exec -i taxi-db psql -U taxi -d taxi < sql/transform/05_demand_features.sql
+-- Çalıştırma: ./run_sql.sh sql/transform/05_demand_features.sql
 
 DROP TABLE IF EXISTS analytics.demand_features;
 
