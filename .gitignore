@@ -24,3 +24,7 @@ venv/
 02_taxi_trip_demand_project/data/
 02_taxi_trip_demand_project/models/
 02_taxi_trip_demand_project/logs/
+
+# Proje 3: ham veri download_data.sh ile indirilir (1.4 GB), modeller train.py ile yeniden üretilir
+03_credit_card_fraud_project/data/
+03_credit_card_fraud_project/models/
