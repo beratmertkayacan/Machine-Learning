@@ -21,7 +21,7 @@ def start_tracking():
     mlflow.set_experiment(EXPERIMENT)
 
 
-def load_model():
-    """Model Registry'deki en son sürümü yükler."""
+def load_model(champion=False):
+    """champion=True: testi geçip onaylanan sürüm. Aksi halde kaydedilen en son sürüm."""
     start_tracking()
-    return mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/latest")
+    return mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@champion" if champion else f"models:/{MODEL_NAME}/latest")
