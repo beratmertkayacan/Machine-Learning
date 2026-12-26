@@ -1,9 +1,10 @@
 import numpy as np
+from lightgbm import LGBMClassifier
 from sklearn.compose import make_column_transformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, OrdinalEncoder, StandardScaler
 
 from src.dataset import BINARY, CATEGORICAL, NUMERIC
 
@@ -21,3 +22,13 @@ def build_logistic():
         ("passthrough", BINARY),
     )
     return make_pipeline(preprocess, LogisticRegression(max_iter=500))
+
+
+def build_lightgbm(features, **params):
+    # Ağaç modeli ölçekleme ve boş değer doldurma istemez, yalnızca metin sütunu sayıya çevrilir
+    preprocess = make_column_transformer(
+        (OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1), ["channel"]),
+        ("passthrough", [name for name in features if name != "channel"]),
+        verbose_feature_names_out=False,
+    ).set_output(transform="pandas")
+    return make_pipeline(preprocess, LGBMClassifier(**params, random_state=42, verbose=-1))
