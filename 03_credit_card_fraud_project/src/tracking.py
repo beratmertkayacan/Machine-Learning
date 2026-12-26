@@ -10,6 +10,7 @@ logging.getLogger("mlflow").setLevel(logging.ERROR)   # bilgi mesajları çıkt�
 
 PROJECT_DIR = Path(__file__).parent.parent
 EXPERIMENT = "credit-card-fraud"
+MODEL_NAME = "fraud-model"   # arayüzde Register model ile verilen ad
 
 
 def start_tracking():
@@ -18,3 +19,9 @@ def start_tracking():
     if mlflow.get_experiment_by_name(EXPERIMENT) is None:
         mlflow.create_experiment(EXPERIMENT, artifact_location=(PROJECT_DIR / "mlartifacts").as_uri())
     mlflow.set_experiment(EXPERIMENT)
+
+
+def load_model():
+    """Model Registry'deki en son sürümü yükler."""
+    start_tracking()
+    return mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/latest")
