@@ -28,3 +28,7 @@ venv/
 # Proje 3: ham veri download_data.sh ile indirilir (1.4 GB), modeller train.py ile yeniden üretilir
 03_credit_card_fraud_project/data/
 03_credit_card_fraud_project/models/
+
+# MLflow kayıtları ve modelleri, train.py ile yeniden üretilir
+03_credit_card_fraud_project/mlflow.db
+03_credit_card_fraud_project/mlartifacts/
