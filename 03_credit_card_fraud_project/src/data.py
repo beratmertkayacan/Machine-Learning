@@ -7,9 +7,9 @@ DATA_DIR = Path(__file__).parent.parent / "data"
 RAW_DIR = DATA_DIR / "raw"
 CLEAN_PATH = DATA_DIR / "transactions.parquet"
 
-# Projede kullanılan dönem (bitiş günü hariç)
+# Projede kullanılan dönem (bitiş günü hariç). Model 2015-2016 ile kurulur, 2017-2019 izleme ve yeniden eğitim içindir.
 START = "2015-01-01"
-END = "2017-01-01"
+END = "2019-11-01"
 
 # Ham sütun adı -> projedeki adı. Listede olmayan sütunlar okunmaz.
 COLUMNS = {

@@ -8,6 +8,8 @@ from src.data import load_data
 FEATURES_PATH = Path(__file__).parent.parent / "data" / "features.parquet"
 HOUR = 3600
 DAY = 24 * HOUR
+CHUNK = 500_000
+INFO = ["transaction_id", "timestamp", "is_fraud", "merchant_state"]   # özellik değil, takip bilgisi
 
 
 class CardHistory:
@@ -20,8 +22,9 @@ class CardHistory:
         self.total = 0.0
         self.merchants = set()
         self.mccs = set()
+        self.states = set()
 
-    def features(self, time, amount, merchant_id, mcc):
+    def features(self, time, amount, merchant_id, mcc, state):
         # Yalnızca önceki işlemler kullanılır, şu anki işlem geçmişe henüz eklenmemiştir
         while self.last_day and time - self.last_day[0][0] >= DAY:
             self.last_day.popleft()
@@ -34,9 +37,11 @@ class CardHistory:
             "amount_ratio": amount / average if average else None,
             "new_merchant": int(merchant_id not in self.merchants),
             "new_mcc": int(mcc not in self.mccs),
+            # Online işlemde eyalet boştur, yeni yer sayılmaz
+            "new_state": int(state != "" and state not in self.states),
         }
 
-    def update(self, time, amount, merchant_id, mcc):
+    def update(self, time, amount, merchant_id, mcc, state):
         spent = max(amount, 0)   # eksi tutar iadedir, harcama sayılmaz
         self.last_time = time
         self.last_day.append((time, spent))
@@ -44,6 +49,7 @@ class CardHistory:
         self.total += spent
         self.merchants.add(merchant_id)
         self.mccs.add(mcc)
+        self.states.add(state)
 
 
 class FeatureBuilder:
@@ -55,14 +61,16 @@ class FeatureBuilder:
     def process(self, tx):
         time = tx["timestamp"].timestamp()
         history = self.cards[tx["card_id"]]
-        past = history.features(time, tx["amount"], tx["merchant_id"], tx["mcc"])
-        history.update(time, tx["amount"], tx["merchant_id"], tx["mcc"])
+        details = (time, tx["amount"], tx["merchant_id"], tx["mcc"], tx["merchant_state"])
+        past = history.features(*details)
+        history.update(*details)
         return {
             "amount": tx["amount"],
             "channel": tx["channel"],
             "mcc": tx["mcc"],
             "hour": tx["timestamp"].hour,
             "has_error": int(tx["errors"] != ""),
+            "is_abroad": int(len(tx["merchant_state"]) > 2),   # eyaletler 2 harfli, yabancı ülkeler tam adıyla yazılı
             **past,
         }
 
@@ -70,15 +78,15 @@ class FeatureBuilder:
 def build_features(df):
     builder = FeatureBuilder()
     columns = list(df.columns)
-    rows = []
-    for values in df.itertuples(index=False, name=None):
-        features = builder.process(dict(zip(columns, values)))
-        rows.append(tuple(features.values()))   # milyonlarca sözlük tutmak belleği doldurur
-    features = pd.DataFrame(rows, columns=list(features), index=df.index)
-    return pd.concat([df[["transaction_id", "timestamp", "is_fraud"]], features], axis=1)
+    parts = []
+    for start in range(0, len(df), CHUNK):   # parça parça: milyonlarca satır belleği doldurmasın
+        chunk = df.iloc[start:start + CHUNK]
+        rows = [builder.process(dict(zip(columns, values))) for values in chunk.itertuples(index=False, name=None)]
+        parts.append(pd.DataFrame(rows, index=chunk.index))
+    return pd.concat([df[INFO], pd.concat(parts)], axis=1)
 
 
 if __name__ == "__main__":
     features = build_features(load_data())
     features.to_parquet(FEATURES_PATH)
-    print("satır:", len(features), "| özellik:", features.shape[1] - 3)
+    print("satır:", len(features), "| özellik:", features.shape[1] - len(INFO))

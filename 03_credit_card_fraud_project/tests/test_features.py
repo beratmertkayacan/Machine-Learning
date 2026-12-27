@@ -1,11 +1,12 @@
 import pandas as pd
 import pytest
 
+from src import features as features_module
 from src.features import build_features
 
 
 def transactions(rows):
-    df = pd.DataFrame(rows, columns=["card_id", "timestamp", "amount", "merchant_id", "mcc"])
+    df = pd.DataFrame(rows, columns=["card_id", "timestamp", "amount", "merchant_id", "mcc", "merchant_state"])
     df["timestamp"] = pd.to_datetime(df["timestamp"])
     return df.assign(transaction_id=range(len(df)), channel="online", errors="", is_fraud=0)
 
@@ -14,11 +15,11 @@ def transactions(rows):
 def features():
     # Beklenen değerler elle hesaplandı
     return build_features(transactions([
-        (1, "2015-01-01 10:00", 100.0, 5, 50),
-        (1, "2015-01-01 10:30", 50.0, 5, 50),
-        (2, "2015-01-01 10:40", 10.0, 5, 50),    # başka bir kart
-        (1, "2015-01-01 11:00", -20.0, 6, 50),   # iade
-        (1, "2015-01-02 10:30", 300.0, 5, 60),
+        (1, "2015-01-01 10:00", 100.0, 5, 50, "CA"),
+        (1, "2015-01-01 10:30", 50.0, 5, 50, ""),
+        (2, "2015-01-01 10:40", 10.0, 5, 50, "CA"),    # başka bir kart
+        (1, "2015-01-01 11:00", -20.0, 6, 50, "Italy"),   # iade
+        (1, "2015-01-02 10:30", 300.0, 5, 60, "CA"),
     ]))
 
 
@@ -50,3 +51,15 @@ def test_refund_is_not_counted_as_spending(features):
     assert last["amount_ratio"] == 6.0          # 300 / ((100 + 50 + 0) / 3)
     assert last["new_merchant"] == 0
     assert last["new_mcc"] == 1
+
+
+def test_location_features(features):
+    assert features["is_abroad"].tolist() == [0, 0, 0, 1, 0]
+    # 2. satır online olduğu için yeni yer sayılmaz, son satırdaki CA daha önce görüldü
+    assert features["new_state"].tolist() == [1, 0, 1, 1, 0]
+
+
+def test_history_continues_between_chunks(monkeypatch):
+    rows = [(1, f"2015-01-01 10:0{i}", 10.0, 5, 50, "CA") for i in range(5)]
+    monkeypatch.setattr(features_module, "CHUNK", 2)
+    assert build_features(transactions(rows))["count_1h"].tolist() == [0, 1, 2, 3, 4]

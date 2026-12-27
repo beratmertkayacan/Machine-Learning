@@ -60,8 +60,8 @@ def test_no_matching_label_raises(raw):
 @pytest.mark.skipif(not CLEAN_PATH.exists(), reason="önce ./download_data.sh ve python -m src.data çalıştırılmalı")
 def test_prepared_data_has_expected_size_and_period():
     df = load_data()
-    assert len(df) == 2780182
-    assert df["is_fraud"].sum() == 4637
+    assert len(df) == 6734248
+    assert df["is_fraud"].sum() == 7798
     assert df["timestamp"].min() >= pd.Timestamp("2015-01-01")
-    assert df["timestamp"].max() < pd.Timestamp("2017-01-01")
+    assert df["timestamp"].max() < pd.Timestamp("2019-11-01")
     assert df["timestamp"].is_monotonic_increasing
