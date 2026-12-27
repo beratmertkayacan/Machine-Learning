@@ -3,8 +3,9 @@ import time
 import numpy as np
 import pandas as pd
 import pytest
+from confluent_kafka import KafkaError, KafkaException
 
-from src.consumer import only_new, score
+from src.consumer import only_new, parse, score
 from src.dataset import FEATURES_V2
 from src.features import FeatureBuilder, build_features
 from src.history import COLUMNS, add_past
@@ -87,17 +88,57 @@ def test_first_transaction_of_a_new_card_can_be_scored(data, model):
 
 
 class FakeMessage:
-    def __init__(self, tx):
-        self.tx = tx
+    def __init__(self, value, error=None):
+        self.text = value
+        self.problem = error
 
     def error(self):
-        return None
+        return self.problem
 
     def value(self):
-        return encode(self.tx)
+        return self.text
 
     def timestamp(self):
         return 1, 1000
+
+    def partition(self):
+        return 0
+
+    def offset(self):
+        return 7
+
+
+def test_broken_messages_are_set_aside_without_losing_the_good_one(data):
+    good = data.to_dict("records")[0]
+    broken = [
+        b"merhaba",                                        # JSON değil
+        None,                                              # boş mesaj
+        b"\xff\x00",                                       # metin bile değil
+        b"5",                                              # JSON ama işlem değil
+        encode({**good, "amount": None}).encode(),
+        encode({**good, "amount": float("nan")}).encode(),
+        encode({**good, "card_id": "12"}).encode(),
+        encode({**good, "timestamp": "dün"}).encode(),
+        encode({**good, "timestamp": ""}).encode(),
+        encode({**good, "timestamp": "2019-10-01T10:00:00Z"}).encode(),
+        encode({**good, "amount": 1e20}).encode(),
+        encode({**good, "card_id": 2**70}).encode(),
+        encode({**good, "mcc": 2**40}).encode(),
+        encode({**good, "merchant_state": "C\x00A"}).encode(),
+    ]
+    transactions, rejected = parse([FakeMessage(value) for value in [*broken, encode(good).encode()]])
+    assert [tx["transaction_id"] for tx in transactions] == [good["transaction_id"]]
+    assert len(rejected) == len(broken)
+    assert all("\x00" not in text for _, _, text, _ in rejected)   # PostgreSQL bu karakteri kabul etmez
+
+
+def test_only_fatal_kafka_errors_stop_the_consumer(data):
+    good = FakeMessage(encode(data.to_dict("records")[0]).encode())
+    warning = FakeMessage(None, KafkaError(KafkaError._MAX_POLL_EXCEEDED))   # örneğin bilgisayar uyudu
+    transactions, rejected = parse([warning, good])
+    assert len(transactions) == 1 and rejected == []
+    with pytest.raises(KafkaException):
+        parse([FakeMessage(None, KafkaError(KafkaError._FATAL, "ölümcül", True))])
 
 
 class FakeConnection:
@@ -112,5 +153,4 @@ class FakeConnection:
 
 def test_repeated_messages_are_processed_once(data):
     rows = data.to_dict("records")
-    messages = [FakeMessage(rows[i]) for i in (1, 2, 2, 3)]
-    assert [tx["transaction_id"] for tx in only_new(FakeConnection(), messages)] == [2, 3]
+    assert [tx["transaction_id"] for tx in only_new(FakeConnection(), [rows[i] for i in (1, 2, 2, 3)])] == [2, 3]

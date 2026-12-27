@@ -20,6 +20,10 @@ INSERT = """
             %(merchant_state)s, %(mcc)s, %(risk)s, %(decision)s, %(reasons)s, %(model_version)s, %(latency_ms)s)
     ON CONFLICT (transaction_id) DO NOTHING
 """
+REJECT = """
+    INSERT INTO rejected_messages (partition_id, message_offset, value, error)
+    VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING
+"""
 
 
 def score(builder, model, transactions):
@@ -36,14 +40,30 @@ def score(builder, model, transactions):
     return X[["risk", "decision", "reasons"]].to_dict("records")
 
 
-def only_new(conn, messages):
+def parse(messages):
+    """Mesajları işlemlere çevirir. Bozuk mesaj sistemi durdurmaz, sebebiyle birlikte ayrılır."""
+    transactions, rejected = [], []
+    for message in messages:
+        error = message.error()
+        if error:
+            if error.fatal():
+                raise KafkaException(error)
+            print("Kafka uyarısı, devam ediliyor:", error.str(), flush=True)   # bağlantı kendiliğinden toparlanır
+            continue
+        try:
+            tx = decode(message.value())
+        except ValueError as error:
+            text = (message.value() or b"").decode(errors="replace").replace("\x00", "")
+            rejected.append((message.partition(), message.offset(), text, str(error)))
+        else:
+            transactions.append({**tx, "sent_ms": message.timestamp()[1]})
+    return transactions, rejected
+
+
+def only_new(conn, transactions):
     """Daha önce karar verilmiş işlemleri ayıklar. Kafka aynı mesajı ikinci kez verebilir."""
     by_id = {}
-    for message in messages:
-        if message.error():
-            raise KafkaException(message.error())
-        tx = decode(message.value())
-        tx["sent_ms"] = message.timestamp()[1]
+    for tx in transactions:
         by_id.setdefault(tx["transaction_id"], tx)
     done = conn.execute("SELECT transaction_id FROM decisions WHERE transaction_id = ANY(%s)", [list(by_id)])
     for (transaction_id,) in done.fetchall():
@@ -64,7 +84,12 @@ class Detector:
         print("sorumlu olunan partition'lar:", [p.partition for p in partitions], flush=True)
 
     def handle(self, messages):
-        transactions = only_new(self.conn, messages)
+        transactions, rejected = parse(messages)
+        if rejected:
+            with self.conn.transaction(), self.conn.cursor() as cursor:
+                cursor.executemany(REJECT, rejected)
+            print(f"{len(rejected)} bozuk mesaj ayrıldı:", rejected[0][3], flush=True)
+        transactions = only_new(self.conn, transactions)
         if not transactions:
             return
         results = score(self.builder, self.model, transactions)
@@ -96,7 +121,11 @@ if __name__ == "__main__":
                 messages = consumer.consume(500, timeout=0.05)
                 if messages:
                     detector.handle(messages)
-                    consumer.commit(asynchronous=False)
+                    try:
+                        consumer.commit(asynchronous=False)
+                    except KafkaException as error:
+                        # Örneğin bilgisayar uykudan uyandı. Kararlar kayıtlı, aynı mesajlar tekrar gelirse ayıklanır
+                        print("okundu bilgisi gönderilemedi, devam ediliyor:", error, flush=True)
         except KeyboardInterrupt:
             print("durduruldu")
         finally:

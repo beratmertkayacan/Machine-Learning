@@ -24,7 +24,9 @@ if __name__ == "__main__":
     df = features.merge(decisions, on="transaction_id")
 
     print(f"{len(df)} karar:", df["decision"].value_counts().to_dict())
-    print("\ngecikme (ms):", df["latency_ms"].quantile([0.5, 0.95, 0.99]).round().astype(int).to_dict())
+    # Yalnızca son gün: önceki günlerde consumer kapalıyken biriken mesajların bekleme süresi de vardır
+    last_day = df[df["timestamp"] >= df["timestamp"].max().normalize()]
+    print("\ngecikme, son gün (ms):", last_day["latency_ms"].quantile([0.5, 0.95, 0.99]).round().astype(int).to_dict())
 
     same_model = df[df["model_version"] == champion_version()]
     if len(same_model):
