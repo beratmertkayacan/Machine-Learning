@@ -1,6 +1,5 @@
 import sys
 
-import mlflow
 import pandas as pd
 from sklearn.metrics import average_precision_score
 
@@ -8,7 +7,7 @@ from src.cost_report import strategies, summarize
 from src.dataset import FEATURES, TARGET, load_splits
 from src.decision import decide, total_cost
 from src.models import build_logistic
-from src.tracking import MODEL_NAME, load_model
+from src.tracking import FIRST_VERSION, load_model, promote
 
 # Kabul şartları test sonucu görülmeden yazıldı, sonuca bakılarak değiştirilmez.
 # Doğrulamadaki değerler 0.16 ve 0.86 idi. Test daha az sahte işlem içerdiği için pay bırakıldı.
@@ -29,7 +28,7 @@ def check(df, risk, baseline_risk):
 if __name__ == "__main__":
     train, valid, test = load_splits()
     data, title = (valid, "DOĞRULAMA") if "--valid" in sys.argv else (test, "TEST (Ekim-Aralık 2016)")
-    risk = load_model().predict_proba(data[FEATURES])[:, 1]
+    risk = load_model(FIRST_VERSION).predict_proba(data[FEATURES])[:, 1]
     baseline_risk = build_logistic().fit(train[FEATURES], train[TARGET]).predict_proba(data[FEATURES])[:, 1]
 
     print(f"{title}: {len(data)} işlem, {data[TARGET].sum()} sahte\n")
@@ -40,7 +39,4 @@ if __name__ == "__main__":
     print("kabul şartları:", "SAĞLANDI" if result["accepted"] else "SAĞLANMADI")
 
     if "--promote" in sys.argv and result["accepted"] and data is test:
-        client = mlflow.MlflowClient()
-        version = max(int(v.version) for v in client.search_model_versions(f"name='{MODEL_NAME}'"))
-        client.set_registered_model_alias(MODEL_NAME, "champion", str(version))
-        print(f"{MODEL_NAME} sürüm {version} artık champion")
+        promote(FIRST_VERSION)

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.dataset import FEATURES
+from src.dataset import FEATURES, FEATURES_V2
 from src.explain import LABELS, reasons, shap_values
 from src.models import build_lightgbm
 
@@ -28,4 +28,4 @@ def test_reasons_lists_only_risk_increasing_features_in_order():
 
 
 def test_every_feature_has_a_label():
-    assert set(LABELS) == set(FEATURES)
+    assert set(LABELS) == set(FEATURES_V2)

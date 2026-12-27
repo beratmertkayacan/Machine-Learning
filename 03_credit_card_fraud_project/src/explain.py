@@ -14,6 +14,8 @@ LABELS = {
     "spent_24h": "son 24 saatteki harcama",
     "amount_ratio": "kartın ortalamasına oranı",
     "has_error": "işlem hatası",
+    "is_abroad": "yurt dışı işlem",
+    "new_state": "kart için yeni yer",
     "new_merchant": "kart için yeni işyeri",
     "new_mcc": "kart için yeni iş kolu",
 }
@@ -38,9 +40,9 @@ if __name__ == "__main__":
     import matplotlib.pyplot as plt
 
     from src.dataset import FEATURES, TARGET, load_splits
-    from src.tracking import load_model
+    from src.tracking import FIRST_VERSION, load_model
 
-    model = load_model()
+    model = load_model(FIRST_VERSION)
     _, valid, _ = load_splits()
     risk = model.predict_proba(valid[FEATURES])[:, 1]
 

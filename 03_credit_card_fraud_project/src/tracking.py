@@ -11,6 +11,7 @@ logging.getLogger("mlflow").setLevel(logging.ERROR)   # bilgi mesajları çıkt�
 PROJECT_DIR = Path(__file__).parent.parent
 EXPERIMENT = "credit-card-fraud"
 MODEL_NAME = "fraud-model"   # arayüzde Register model ile verilen ad
+FIRST_VERSION = 1            # 2015-2016 ile kurulan ilk model
 
 
 def start_tracking():
@@ -21,7 +22,13 @@ def start_tracking():
     mlflow.set_experiment(EXPERIMENT)
 
 
-def load_model(champion=False):
-    """champion=True: testi geçip onaylanan sürüm. Aksi halde kaydedilen en son sürüm."""
+def load_model(version=None):
+    """version verilmezse canlıda kullanılan (champion) sürüm yüklenir."""
     start_tracking()
-    return mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@champion" if champion else f"models:/{MODEL_NAME}/latest")
+    return mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/{version}" if version else f"models:/{MODEL_NAME}@champion")
+
+
+def promote(version):
+    """champion etiketini bu sürüme taşır. Eski sürüm silinmez, etiket geri alınarak ona dönülebilir."""
+    mlflow.MlflowClient().set_registered_model_alias(MODEL_NAME, "champion", str(version))
+    print(f"{MODEL_NAME} sürüm {version} artık champion")

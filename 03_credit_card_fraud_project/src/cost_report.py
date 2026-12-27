@@ -5,7 +5,7 @@ import pandas as pd
 
 from src.dataset import FEATURES, TARGET, load_splits
 from src.decision import Costs, decide, total_cost
-from src.tracking import load_model
+from src.tracking import FIRST_VERSION, load_model
 
 
 def strategies(df, risk):
@@ -56,7 +56,7 @@ def sensitivity(df, risk):
 
 if __name__ == "__main__":
     _, valid, _ = load_splits()   # test en sona kadar kullanılmaz
-    risk = load_model().predict_proba(valid[FEATURES])[:, 1]
+    risk = load_model(FIRST_VERSION).predict_proba(valid[FEATURES])[:, 1]
 
     table = pd.DataFrame({name: summarize(valid, d) for name, d in strategies(valid, risk).items()}).T
     print(f"DOĞRULAMA (Temmuz-Eylül 2016): {len(valid)} etiketli işlem\n")

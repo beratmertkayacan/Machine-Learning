@@ -32,3 +32,8 @@ def build_lightgbm(features, **params):
         verbose_feature_names_out=False,
     ).set_output(transform="pandas")
     return make_pipeline(preprocess, LGBMClassifier(**params, random_state=42, verbose=-1))
+
+
+def risk_score(model, df):
+    # Model hangi özelliklerle eğitildiyse yalnızca onlar verilir, sürümler farklı özellik kullanabilir
+    return model.predict_proba(df[list(model.feature_names_in_)])[:, 1]
