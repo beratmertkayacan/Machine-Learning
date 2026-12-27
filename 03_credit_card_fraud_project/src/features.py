@@ -24,10 +24,13 @@ class CardHistory:
         self.mccs = set()
         self.states = set()
 
-    def features(self, time, amount, merchant_id, mcc, state):
-        # Yalnızca önceki işlemler kullanılır, şu anki işlem geçmişe henüz eklenmemiştir
+    def drop_old(self, time):
         while self.last_day and time - self.last_day[0][0] >= DAY:
             self.last_day.popleft()
+
+    def features(self, time, amount, merchant_id, mcc, state):
+        # Yalnızca önceki işlemler kullanılır, şu anki işlem geçmişe henüz eklenmemiştir
+        self.drop_old(time)
         average = self.total / self.count if self.count else None
         return {
             "hours_since_last": (time - self.last_time) / HOUR if self.last_time is not None else None,
@@ -44,6 +47,7 @@ class CardHistory:
     def update(self, time, amount, merchant_id, mcc, state):
         spent = max(amount, 0)   # eksi tutar iadedir, harcama sayılmaz
         self.last_time = time
+        self.drop_old(time)   # özellik istenmese de eski kayıtlar bellekte birikmesin
         self.last_day.append((time, spent))
         self.count += 1
         self.total += spent

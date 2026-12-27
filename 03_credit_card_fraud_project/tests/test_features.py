@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from src import features as features_module
-from src.features import build_features
+from src.features import DAY, CardHistory, build_features
 
 
 def transactions(rows):
@@ -63,3 +63,10 @@ def test_history_continues_between_chunks(monkeypatch):
     rows = [(1, f"2015-01-01 10:0{i}", 10.0, 5, 50, "CA") for i in range(5)]
     monkeypatch.setattr(features_module, "CHUNK", 2)
     assert build_features(transactions(rows))["count_1h"].tolist() == [0, 1, 2, 3, 4]
+
+
+def test_history_does_not_keep_more_than_a_day():
+    history = CardHistory()
+    for day in range(100):
+        history.update(day * DAY, 10.0, 5, 50, "CA")
+    assert len(history.last_day) == 1 and history.count == 100

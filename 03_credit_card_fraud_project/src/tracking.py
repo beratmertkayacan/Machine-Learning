@@ -32,3 +32,7 @@ def promote(version):
     """champion etiketini bu sürüme taşır. Eski sürüm silinmez, etiket geri alınarak ona dönülebilir."""
     mlflow.MlflowClient().set_registered_model_alias(MODEL_NAME, "champion", str(version))
     print(f"{MODEL_NAME} sürüm {version} artık champion")
+
+
+def champion_version():
+    return int(mlflow.MlflowClient().get_model_version_by_alias(MODEL_NAME, "champion").version)
