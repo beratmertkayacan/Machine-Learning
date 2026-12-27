@@ -10,7 +10,7 @@ logging.getLogger("mlflow").setLevel(logging.ERROR)   # bilgi mesajları çıkt�
 
 PROJECT_DIR = Path(__file__).parent.parent
 EXPERIMENT = "credit-card-fraud"
-MODEL_NAME = "fraud-model"   # arayüzde Register model ile verilen ad
+MODEL_NAME = "fraud-model"   # Model Registry'deki ad
 FIRST_VERSION = 1            # 2015-2016 ile kurulan ilk model
 
 
